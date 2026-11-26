@@ -759,14 +759,51 @@ function switchProfile(id) {
 /* ================= Libretto UniPi (Portale Alice / ESSE3) ================= */
 function titleCase(s) {
   if (s !== s.toUpperCase()) return s;
-  const small = new Set(['di', 'e', 'ed', 'del', 'della', 'dei', 'delle', 'degli', 'dello', 'a', 'al', 'alla', 'in', 'per', 'con', 'da', 'su', 'the', 'of', 'and', 'for']);
+  const small = new Set(['di', 'e', 'ed', 'la', 'le', 'lo', 'il', 'gli', 'nel', 'nella', 'nelle', 'sulla', 'sul', 'tra', 'fra', 'o', 'del', 'della', 'dei', 'delle', 'degli', 'dello', 'a', 'al', 'alla', 'in', 'per', 'con', 'da', 'su', 'the', 'of', 'and', 'for']);
   return s.toLowerCase().split(/\s+/).map((w, i) => {
     if (/^(i{1,3}|iv|v|vi{1,3}|ix|x)$/.test(w)) return w.toUpperCase();
     if (i > 0 && small.has(w)) return w;
+    w = w.replace(/([aeiou])'$/, (m, v) => ({ a: 'à', e: 'è', i: 'ì', o: 'ò', u: 'ù' }[v]));
+    const ap = w.match(/^(d|l|dell|nell|all|sull|dall|un)['’](.+)$/);
+    if (ap) return (i === 0 ? ap[1][0].toUpperCase() + ap[1].slice(1) : ap[1]) + '’' + ap[2].replace(/^(\p{L})/u, (c) => c.toUpperCase());
     return w.replace(/^(\(?)(\p{L})/u, (m, a, b) => a + b.toUpperCase());
   }).join(' ');
 }
+function parseUnipi(text) {
+  // Formato del Portale Alice UniPi: una riga "CODICE - NOME", poi una riga "anno <tab> CFU <tab> stato <tab> esito".
+  const lines = text.replace(/ /g, ' ')
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')          // link copiati come [testo](indirizzo)
+    .replace(/https?:\/\/\S+/g, '')
+    .split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const DATA = /^(\d)\s*(?:\t|\s{2,})\s*(\d{1,2})(?:[.,]\d+)?\s*(?:\t|\s{2,})\s*([^\t]*?)\s*(?:(?:\t|\s{2,})\s*(.*))?$/;
+  const rows = [];
+  let name = null;
+  for (const line of lines) {
+    const m = line.match(DATA);
+    if (!m) { if (/[A-Za-zÀ-ÿ]{3,}/.test(line)) name = line; continue; }
+    if (!name) continue;
+    const [, yr, cfu, stato, esito = ''] = m;
+    const nm = name.replace(/^(?=[A-Z0-9]*\d)[A-Z0-9]{3,8}\s*[-–]\s*/, '').trim();
+    name = null;
+    const dm = esito.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+    const date = dm ? `${dm[3]}-${dm[2].padStart(2, '0')}-${dm[1].padStart(2, '0')}` : '';
+    const gm = esito.match(/^\s*(1[89]|2\d|30)\s*(L|e\s*lode|lode)?\b/i);
+    const ido = /^\s*(IDO|IDONE|APPR|SUP)/i.test(esito);
+    const passed = /superat/i.test(stato) && (!!gm || ido || !!date);
+    rows.push({
+      name: titleCase(nm), cfu: +cfu, year: Math.max(1, +yr),
+      status: passed ? 'done' : 'todo',
+      grade: passed && gm ? +gm[1] : null, lode: !!(passed && gm && gm[2]), date: passed ? date : '',
+    });
+  }
+  return rows;
+}
 function parseLibretto(text) {
+  const unipi = parseUnipi(text);
+  if (unipi.length) return unipi;
+  return parseGeneric(text);
+}
+function parseGeneric(text) {
   const rows = [];
   const DATE = /(\d{1,2})[\/.](\d{1,2})[\/.](\d{4})/;
   for (const raw of text.split(/\r?\n/)) {
