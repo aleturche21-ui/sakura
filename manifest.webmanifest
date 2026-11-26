@@ -1,0 +1,21 @@
+{
+  "name": "Sakura — il diario di studio di Giada",
+  "short_name": "Sakura",
+  "description": "Piano di studi, esami e appelli di Giada.",
+  "lang": "it",
+  "start_url": "./index.html#dashboard",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#fbf6f3",
+  "theme_color": "#fbf6f3",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Appelli", "url": "./index.html#appelli" },
+    { "name": "Cose da fare", "url": "./index.html#todo" }
+  ]
+}
