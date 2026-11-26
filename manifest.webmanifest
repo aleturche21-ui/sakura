@@ -1,7 +1,7 @@
 {
-  "name": "Sakura — il diario di studio di Giada",
+  "name": "Sakura — il tuo diario di studio",
   "short_name": "Sakura",
-  "description": "Piano di studi, esami e appelli di Giada.",
+  "description": "Piano di studi, esami e appelli: accedi per vedere la tua situazione.",
   "lang": "it",
   "start_url": "./index.html#dashboard",
   "scope": "./",

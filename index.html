@@ -3,14 +3,15 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>Sakura — il diario di studio di Giada</title>
-<meta name="description" content="Piano di studi, esami e appelli di Giada." />
+<title>Sakura — il tuo diario di studio</title>
+<meta name="description" content="Piano di studi, esami e appelli: accedi per vedere la tua situazione." />
 <meta name="theme-color" content="#fbf6f3" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
 <meta name="apple-mobile-web-app-title" content="Sakura" />
 <link rel="manifest" href="manifest.webmanifest" />
+<script src="config.js"></script>
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -70,6 +71,20 @@
 
 @media (max-width:860px){.page-head .btn-row{width:100%;flex-wrap:nowrap}.page-head .btn-row .btn{flex:1 1 0;min-width:0;justify-content:center;padding:11px 8px;font-size:13px;white-space:normal;text-align:center}.seg{width:100%;overflow-x:auto}.seg button{white-space:nowrap;flex:1}}
 [data-theme="sakura"] .grade{font-family:var(--serif);font-weight:600}
+/* ---- Account ---- */
+.auth h1{font-size:46px}
+.auth .logo-mark{font-size:28px;background:var(--grad-warm)}
+.auth-form{display:flex;flex-direction:column;gap:12px;max-width:360px;margin:26px auto 0;text-align:left}
+.auth-form .field label{font-size:11px}
+.auth-form .btn{justify-content:center;margin-top:6px;padding:13px}
+.auth-links{display:flex;flex-direction:column;gap:8px;margin-top:20px;font-size:14px;color:var(--muted)}
+.auth-links button{color:var(--accent-3);font-weight:700}
+.auth-msg{max-width:360px;margin:16px auto 0;padding:12px 14px;border-radius:12px;font-size:13px;font-weight:600;background:rgba(74,222,128,.12);color:#2f8a52}
+.auth-msg.warn{background:rgba(251,191,36,.14);color:#9a6a00}
+.who i.sync{display:inline-block;width:7px;height:7px;border-radius:50%;background:#4ade80;margin-left:6px;vertical-align:middle}
+.who i.sync[data-st="busy"]{background:#fbbf24}.who i.sync[data-st="off"]{background:#c9bfc2}.who i.sync[data-st="err"]{background:#fb7185}
+.spinner{width:28px;height:28px;border-radius:50%;border:3px solid var(--surface-3);border-top-color:var(--accent);animation:spin .8s linear infinite;margin:30px auto 0}
+@keyframes spin{to{transform:rotate(360deg)}}
 /* ---- Sakura dashboard ---- */
 .sk{display:grid;grid-template-columns:minmax(320px,.85fr) 1.15fr;gap:24px}
 .sk-l{padding:40px 40px 32px;display:flex;flex-direction:column;min-height:560px}
@@ -475,10 +490,10 @@ textarea.input{resize:vertical;min-height:80px}
     <div class="side-foot">
       <button class="who-btn" data-go="settings" title="Impostazioni">
         <div class="avatar" id="avatar">S</div>
-        <div class="who"><b id="who-name">Studente</b><span id="who-deg">Corso di laurea</span></div>
+        <div class="who"><b id="who-name">Studente</b><span id="who-deg">Corso di laurea</span></div><i class="sync" id="sync" data-st="ok" title="Sincronizzato"></i>
       </button>
       <span id="theme-btn" hidden></span>
-      <button class="theme-btn" data-action="logout" title="Blocca" id="lock-btn" style="margin-left:auto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg></button>
+      <button class="theme-btn" data-action="logout" title="Esci" id="lock-btn" style="margin-left:auto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg></button>
     </div>
   </aside>
   <main id="main"></main>
@@ -562,28 +577,129 @@ function sampleData() {
 const DBKEY = 'sakura-giada-db';
 const AV_GRADS = ['linear-gradient(135deg,#ff7ab6,#ffb86b)', 'linear-gradient(135deg,#8b7cff,#5ee7df)', 'linear-gradient(135deg,#4ade80,#60a5fa)', 'linear-gradient(135deg,#f472b6,#c084fc)', 'linear-gradient(135deg,#fbbf24,#fb7185)'];
 const blank = (name) => ({ profile: { name, degree: '', totalCfu: 180, theme: 'sakura' }, courses: [], exams: [], todos: [] });
-let DB = loadDB();
-let S = DB.profiles[DB.active];
-let ui = { view: location.hash.slice(1) || 'dashboard', filter: 'all', q: '', cal: null, sim: 27, lib: [] };
+let S = blank('');
+let DB = { active: 'me', profiles: { me: S } };
+let ui = { view: (location.hash.slice(1).includes('=') ? '' : location.hash.slice(1)) || 'dashboard', filter: 'all', q: '', cal: null, sim: 27, lib: [] };
 
 function loadDB() {
   try { const d = JSON.parse(localStorage.getItem(DBKEY)); if (d && d.profiles && d.profiles[d.active]) return d; } catch (e) {}
   const g = uid();
   return { active: g, profiles: { [g]: blank('Giada') } };
 }
-function save() { DB.profiles[DB.active] = S; localStorage.setItem(DBKEY, JSON.stringify(DB)); }
+function save() { S._u = Date.now(); DB.profiles[DB.active] = S; if (USER) localStorage.setItem(cacheKey(), JSON.stringify(S)); scheduleSync(); }
 const avGrad = (id) => AV_GRADS[Object.keys(DB.profiles).indexOf(id) % AV_GRADS.length];
-/* ================= Accesso ================= */
-const unlocked = new Set(JSON.parse(sessionStorage.getItem('sakura-unlocked') || '[]'));
-const setUnlocked = () => sessionStorage.setItem('sakura-unlocked', JSON.stringify([...unlocked]));
-const needsAuth = (id) => !!(DB.profiles[id] && (DB.profiles[id].auth || DB.profiles[id].passkey)) && !unlocked.has(id);
-async function hashPw(pw, salt) {
-  const data = new TextEncoder().encode(salt + ':' + pw);
-  if (window.crypto && crypto.subtle) {
-    const b = await crypto.subtle.digest('SHA-256', data);
-    return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
+/* ================= Account (Supabase) ================= */
+const CFG = window.SAKURA_CONFIG || {};
+let sb = null, USER = null, syncT = null;
+const cacheKey = () => 'sakura-cache:' + (USER ? USER.id : 'anon');
+const lockKey = () => 'sakura-lock:' + (USER ? USER.id : 'anon');
+const getLock = () => { try { return JSON.parse(localStorage.getItem(lockKey())) || {}; } catch (e) { return {}; } };
+const setLock = (l) => localStorage.setItem(lockKey(), JSON.stringify(l));
+const isUnlocked = () => !!USER && sessionStorage.getItem('sakura-unlocked') === USER.id;
+const markUnlocked = () => USER && sessionStorage.setItem('sakura-unlocked', USER.id);
+const needsAuth = () => !!getLock().passkey && !isUnlocked();
+const SYNC_TXT = { ok: 'Sincronizzato', busy: 'Salvataggio…', off: 'Offline: salvato sul dispositivo', err: 'Errore di sincronizzazione' };
+function setSync(st) { const el = document.getElementById('sync'); if (el) { el.dataset.st = st; el.title = SYNC_TXT[st]; } }
+function scheduleSync() { if (!sb || !USER) return; setSync('busy'); clearTimeout(syncT); syncT = setTimeout(pushRemote, 700); }
+async function pushRemote() {
+  if (!sb || !USER) return;
+  const { error } = await sb.from('sakura_data').upsert({ user_id: USER.id, data: S, updated_at: new Date().toISOString() });
+  setSync(error ? (navigator.onLine ? 'err' : 'off') : 'ok');
+}
+async function pullRemote() {
+  try {
+    const { data, error } = await sb.from('sakura_data').select('data').eq('user_id', USER.id).maybeSingle();
+    if (error) throw error;
+    return { ok: true, data: data ? data.data : null };
+  } catch (e) { setSync(navigator.onLine ? 'err' : 'off'); return { ok: false, data: null }; }
+}
+window.addEventListener('online', () => { if (USER) scheduleSync(); });
+function authErr(e) {
+  const m = ((e && e.message) || '').toLowerCase();
+  if (m.includes('invalid login')) return 'Email o password non corretti.';
+  if (m.includes('not confirmed')) return 'Prima conferma la tua email: controlla la posta (anche lo spam).';
+  if (m.includes('already')) return 'Esiste già un account con questa email: prova ad accedere.';
+  if (m.includes('password should') || m.includes('at least')) return 'La password deve avere almeno 6 caratteri.';
+  if (m.includes('rate limit') || m.includes('too many')) return 'Troppi tentativi: riprova tra qualche minuto.';
+  if (m.includes('fetch') || m.includes('network')) return 'Nessuna connessione: riprova quando sei online.';
+  return 'Qualcosa è andato storto' + (e && e.message ? ': ' + e.message : '.');
+}
+const LOGO = '<div class="logo-mark">🌸</div>';
+function authScreen(mode = 'login', msg = '', warn = false) {
+  const el = document.getElementById('lock'); el.hidden = false;
+  const off = !CFG.url || !CFG.anonKey;
+  const T = {
+    login: ['Ciao, <em>accedi</em>', 'Accedi per vedere la tua situazione.'],
+    signup: ['Crea il tuo <em>diario</em>', 'Esami, voti e appelli sempre con te, su telefono e computer.'],
+    reset: ['Password <em>dimenticata?</em>', 'Ti mandiamo un link per sceglierne una nuova.'],
+    newpw: ['Nuova <em>password</em>', 'Scegli la nuova password del tuo account.'],
+  }[mode];
+  const f = (name, label, type, ac, extra = '') => `<div class="field"><label>${label}</label><input class="input" name="${name}" type="${type}" autocomplete="${ac}" required ${extra} /></div>`;
+  el.innerHTML = `<div class="lock-in auth">${LOGO}<h1>${T[0]}</h1><p class="sub">${T[1]}</p>
+    ${off ? '<div class="auth-msg warn">Il sito non è ancora collegato al suo database: l\'accesso sarà disponibile a breve.</div>' : ''}
+    ${msg ? `<div class="auth-msg ${warn ? 'warn' : ''}">${esc(msg)}</div>` : ''}
+    <form class="auth-form" id="auth-form" data-mode="${mode}">
+      ${mode === 'signup' ? f('name', 'Come ti chiami?', 'text', 'given-name', 'maxlength="40"') : ''}
+      ${mode !== 'newpw' ? f('email', 'Email', 'email', 'email') : ''}
+      ${mode === 'login' ? f('pw', 'Password', 'password', 'current-password') : ''}
+      ${mode === 'signup' || mode === 'newpw' ? f('pw', 'Password (almeno 6 caratteri)', 'password', 'new-password', 'minlength="6"') : ''}
+      <div class="lock-err" id="lock-err" style="margin:0;min-height:0"></div>
+      <button class="btn btn-primary" ${off ? 'disabled' : ''}>${{ login: 'Accedi', signup: 'Crea account', reset: 'Mandami il link', newpw: 'Salva password' }[mode]}</button>
+    </form>
+    <div class="auth-links">
+      ${mode === 'login' ? '<span>Non hai un account? <button data-auth="signup">Registrati</button></span><span><button data-auth="reset">Password dimenticata?</button></span>' : ''}
+      ${mode === 'signup' || mode === 'reset' ? '<span>Hai già un account? <button data-auth="login">Accedi</button></span>' : ''}
+    </div></div>`;
+  setTimeout(() => el.querySelector('input')?.focus(), 80);
+}
+function loadingScreen() { const el = document.getElementById('lock'); el.hidden = false; el.innerHTML = `<div class="lock-in">${LOGO}<div class="spinner"></div></div>`; }
+function hideLock() { const el = document.getElementById('lock'); el.hidden = true; el.innerHTML = ''; }
+async function onSignedIn(user, fresh) {
+  USER = user;
+  if (fresh) markUnlocked();
+  let cached = null; try { cached = JSON.parse(localStorage.getItem(cacheKey())); } catch (e) {}
+  const remote = await pullRemote();
+  let pushNeeded = false;
+  if (remote.data && cached) { S = (cached._u || 0) > (remote.data._u || 0) ? (pushNeeded = true, cached) : remote.data; }
+  else if (remote.data) S = remote.data;
+  else if (cached) { S = cached; pushNeeded = remote.ok; }
+  else {
+    // Dati della versione precedente (senza account) rimasti su questo dispositivo: li porta nel nuovo account.
+    let old = null; try { const o = JSON.parse(localStorage.getItem('sakura-giada-db')); old = o && o.profiles && o.profiles[o.active]; } catch (e) {}
+    if (old && (old.courses || []).length) { S = old; delete S.auth; delete S.passkey; localStorage.removeItem('sakura-giada-db'); setTimeout(() => toast('Ho recuperato i tuoi dati di prima ✿'), 600); }
+    else S = blank((user.user_metadata && user.user_metadata.name) || user.email.split('@')[0]);
+    if (user.user_metadata && user.user_metadata.name) S.profile.name = user.user_metadata.name;
+    pushNeeded = remote.ok;
   }
-  let h = 2166136261; for (const c of data) { h ^= c; h = Math.imul(h, 16777619); } return 'f' + (h >>> 0).toString(16);
+  S.profile = { ...blank('').profile, ...S.profile, theme: 'sakura' };
+  S.courses = S.courses || []; S.exams = S.exams || []; S.todos = S.todos || [];
+  DB = { active: user.id, profiles: { [user.id]: S } };
+  localStorage.setItem(cacheKey(), JSON.stringify(S));
+  if (remote.ok) setSync('ok');
+  if (pushNeeded) pushRemote();
+  if (needsAuth()) return lockScreen();
+  markUnlocked(); hideLock(); goHome();
+  if (fresh) toast(`Ciao ${S.profile.name}!`);
+}
+async function logout() {
+  clearTimeout(syncT); if (USER) await pushRemote().catch(() => {});
+  if (USER) localStorage.removeItem(cacheKey());
+  sessionStorage.removeItem('sakura-unlocked');
+  try { await sb.auth.signOut(); } catch (e) {}
+  USER = null; S = blank(''); DB = { active: 'me', profiles: { me: S } };
+  render(); authScreen('login', 'Sei uscita/o dal tuo account.');
+}
+function lockScreen() {
+  const el = document.getElementById('lock'); el.hidden = false;
+  const n = S.profile.name || '';
+  el.innerHTML = `<div class="lock-in">
+    <span class="avatar lock-av" style="background:var(--grad-warm)">${esc((n || '?')[0].toUpperCase())}</span>
+    <h1>Ciao, <em>${esc(n)}</em></h1><p class="sub">Usa ${BIO} per entrare.</p>
+    <button class="touch-btn" data-touch="1">${FP_ICON}Accedi con ${BIO}</button>
+    <div class="or">oppure</div>
+    <form class="lock-form" id="relogin-form"><input class="input" type="password" name="pw" placeholder="Password dell'account" autocomplete="current-password" required /><button class="btn btn-primary">Entra</button></form>
+    <div class="lock-err" id="lock-err"></div>
+    <button class="lock-back" data-action="logout">Non sei tu? Esci</button></div>`;
 }
 const BIO = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ? 'Face ID' : 'Touch ID';
 const FP_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/><path d="M2 12a10 10 0 0 1 18-6"/><path d="M2 16h.01"/><path d="M21.8 16c.2-2 .131-5.354 0-6"/><path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/><path d="M8.65 22c.21-.66.45-1.32.57-2"/><path d="M9 6.8a6 6 0 0 1 9 5.2v2"/></svg>';
@@ -597,60 +713,44 @@ async function enableTouch() {
   try {
     const cred = await navigator.credentials.create({ publicKey: {
       challenge: rnd(32), rp: { name: 'Sakura' },
-      user: { id: rnd(16), name: (S.profile.name || 'giada') + ' · Sakura', displayName: S.profile.name || 'Giada' },
+      user: { id: new TextEncoder().encode(USER.id).slice(0, 64), name: USER.email, displayName: S.profile.name || USER.email },
       pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
       authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'discouraged' },
       timeout: 60000, attestation: 'none' } });
-    S.passkey = { id: b64u(cred.rawId), created: todayISO() };
-    unlocked.add(DB.active); setUnlocked(); save(); rerender(); toast(`${BIO} attivato ✿`);
+    setLock({ passkey: { id: b64u(cred.rawId), created: todayISO() } });
+    markUnlocked(); rerender(); toast(`${BIO} attivato ✿`);
   } catch (e) { toast(e.name === 'NotAllowedError' ? 'Operazione annullata' : `${BIO} non disponibile qui`); }
 }
-async function touchLogin(id) {
-  const x = DB.profiles[id];
+async function touchLogin() {
+  const pk = getLock().passkey; if (!pk) return;
   try {
-    await navigator.credentials.get({ publicKey: { challenge: rnd(32), allowCredentials: [{ type: 'public-key', id: unb64u(x.passkey.id), transports: ['internal'] }], userVerification: 'required', timeout: 60000 } });
-    unlocked.add(id); setUnlocked(); hideLock();
-    if (id !== DB.active) switchProfile(id); else { render(); toast(`Ciao ${x.profile.name}!`); }
+    await navigator.credentials.get({ publicKey: { challenge: rnd(32), allowCredentials: [{ type: 'public-key', id: unb64u(pk.id), transports: ['internal'] }], userVerification: 'required', timeout: 60000 } });
+    markUnlocked(); hideLock(); goHome();
   } catch (e) {
     const el = document.getElementById('lock-err');
-    if (el) el.textContent = e.name === 'NotAllowedError' ? `${BIO} annullato: riprova` + (x.auth ? ' o usa la password.' : '.') : `${BIO} non disponibile su questo dispositivo.`;
+    if (el) el.textContent = e.name === 'NotAllowedError' ? `${BIO} annullato: riprova o usa la password.` : `${BIO} non disponibile: usa la password.`;
   }
 }
 async function updateTouchRow() {
   const row = document.getElementById('touch-row'); if (!row) return;
-  if (S.passkey) { row.innerHTML = `${FP_ICON}<div><b>${BIO} attivo</b>Su questo dispositivo entri senza password.</div><button class="btn btn-danger" data-action="touch-off">Disattiva</button>`; return; }
-  if (await touchAvailable()) { row.innerHTML = `${FP_ICON}<div><b>Accedi con ${BIO}</b>Entra in un attimo, senza scrivere la password.</div><button class="btn btn-primary" data-action="touch-on">Attiva</button>`; return; }
-  row.innerHTML = `${FP_ICON}<div><b>${BIO} non disponibile qui</b>${location.protocol === 'file:' ? 'Funziona solo quando il sito è aperto dal suo indirizzo web.' : 'Questo browser o dispositivo non lo supporta.'}</div>`;
+  if (getLock().passkey) { row.innerHTML = `${FP_ICON}<div><b>${BIO} attivo</b>Su questo dispositivo entri senza password.</div><button class="btn btn-danger" data-action="touch-off">Disattiva</button>`; return; }
+  if (await touchAvailable()) { row.innerHTML = `${FP_ICON}<div><b>Sblocca con ${BIO}</b>Su questo dispositivo apri l'app in un attimo.</div><button class="btn btn-primary" data-action="touch-on">Attiva</button>`; return; }
+  row.innerHTML = `${FP_ICON}<div><b>${BIO} non disponibile qui</b>Questo browser o dispositivo non lo supporta.</div>`;
 }
-function requestProfile(id) {
-  if (needsAuth(id)) { closeModal(); lockScreen(id); if (DB.profiles[id].passkey) touchLogin(id); return; }
-  hideLock(); switchProfile(id);
+async function initApp() {
+  loadingScreen();
+  if (!CFG.url || !CFG.anonKey) return authScreen('login');
+  try {
+    const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
+    sb = createClient(CFG.url, CFG.anonKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: 'sakura-auth' } });
+  } catch (e) { return authScreen('login', 'Nessuna connessione: collegati a internet per accedere.', true); }
+  sb.auth.onAuthStateChange((ev) => { if (ev === 'PASSWORD_RECOVERY') setTimeout(() => authScreen('newpw'), 0); });
+  const { data } = await sb.auth.getSession();
+  if (data && data.session && !location.hash.includes('type=recovery')) onSignedIn(data.session.user, false);
+  else if (!location.hash.includes('type=recovery')) authScreen('login');
 }
-function hideLock() { const el = document.getElementById('lock'); el.hidden = true; el.innerHTML = ''; }
-function lockScreen(id) {
-  const el = document.getElementById('lock'); el.hidden = false;
-  if (!id) {
-    return lockScreen(DB.active);
-    el.innerHTML = `<div class="lock-in">
-      <div class="logo-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10 12 5 2 10l10 5 10-5Z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg></div>
-      <h1>Chi sta <em>studiando?</em></h1><p class="sub">Scegli il tuo profilo per entrare.</p>
-      <div class="profiles">${Object.entries(DB.profiles).map(([pid, x]) => `<button class="prof" data-lock-pick="${pid}">
-        <span class="avatar" style="background:${avGrad(pid)}">${esc((x.profile.name || '?')[0].toUpperCase())}</span>
-        <b>${esc(x.profile.name || 'Senza nome')}</b><span class="lk">${x.passkey ? '👆 Touch ID' : x.auth ? '🔒 protetto' : 'senza password'}</span></button>`).join('')}</div></div>`;
-    return;
-  }
-  const x = DB.profiles[id];
-  el.innerHTML = `<div class="lock-in">
-    <span class="avatar lock-av" style="background:${x.profile.theme === 'sakura' ? 'var(--grad-warm)' : avGrad(id)}">${esc((x.profile.name || '?')[0].toUpperCase())}</span>
-    <h1>Ciao, <em>${esc(x.profile.name || '')}</em></h1><p class="sub">${x.passkey ? `Usa ${BIO} per entrare.` : 'Inserisci la tua password per entrare.'}</p>
-    ${x.passkey ? `<button class="touch-btn" data-touch="${id}">${FP_ICON}Accedi con ${BIO}</button>` : ''}
-    ${x.passkey && x.auth ? '<div class="or">oppure</div>' : ''}
-    ${x.auth ? `<form class="lock-form" id="lock-form" data-id="${id}"><input class="input" type="password" name="pw" placeholder="Password" autocomplete="current-password" required /><button class="btn btn-primary">Entra</button></form>` : ''}
-    <div class="lock-err" id="lock-err"></div>
-    ${Object.keys(DB.profiles).length > 1 ? '<button class="lock-back" data-lock-back>← Cambia profilo</button>' : ''}</div>`;
-  if (!x.passkey) setTimeout(() => el.querySelector('input')?.focus(), 60);
-}
-
+function requestProfile() {}
+function goHome() { const v = location.hash.slice(1); if (v.includes('=')) history.replaceState(null, '', location.pathname); go(v && !v.includes('=') ? v : 'dashboard'); }
 function switchProfile(id) {
   save(); DB.active = id; S = DB.profiles[id]; ui.cal = null; ui.filter = 'all'; ui.q = ''; save();
   closeModal(); go('dashboard'); toast(`Ciao ${S.profile.name || ''}!`);
@@ -772,9 +872,9 @@ function renderNav() {
   document.getElementById('who-name').textContent = p.name || 'Studente';
   document.getElementById('who-deg').textContent = p.degree || 'Corso di laurea';
   const av = document.getElementById('avatar');
-  av.textContent = (p.name || 'S')[0].toUpperCase(); av.style.background = avGrad(DB.active);
+  av.textContent = (p.name || 'S')[0].toUpperCase(); av.style.background = 'var(--grad-warm)';
   document.documentElement.dataset.theme = 'sakura';
-  document.getElementById('lock-btn').hidden = !(S.auth || S.passkey);
+  document.getElementById('lock-btn').hidden = !USER;
 }
 
 /* ================= Views ================= */
@@ -1081,12 +1181,12 @@ function viewSettings() {
       </form>
     </div>
     <div class="card">
-      <div class="card-head"><h2>Accesso</h2>${S.auth || S.passkey ? '<span class="pill done">Protetto</span>' : '<span class="pill todo">Libero</span>'}</div>
-      <p>${S.auth ? 'Per aprire questo profilo serve la password. Puoi cambiarla qui sotto.' : 'Proteggi il profilo con una password: senza, chiunque usi questo computer può aprirlo.'}</p>
-      <form id="pw-form" class="form-grid">
-        <div class="field"><label>${S.auth ? 'Nuova password' : 'Password'}</label><input class="input" type="password" name="pw" autocomplete="new-password" required /></div>
-        <div class="field"><label>Ripeti</label><input class="input" type="password" name="pw2" autocomplete="new-password" required /></div>
-        <div class="full btn-row"><button class="btn btn-primary">${ICON.check}Salva password</button>${S.auth ? `<button type="button" class="btn btn-danger" data-action="rm-pw">${ICON.trash}Rimuovi</button>` : ''}</div>
+      <div class="card-head"><h2>Account</h2><span class="pill done">Sincronizzato</span></div>
+      <p>Sei dentro come <b style="color:var(--text)">${esc(USER ? USER.email : '')}</b>. I tuoi dati si salvano online e li ritrovi su ogni dispositivo dove accedi.</p>
+      <form id="chpw-form" class="form-grid">
+        <div class="field"><label>Nuova password</label><input class="input" type="password" name="pw" minlength="6" autocomplete="new-password" required /></div>
+        <div class="field"><label>Ripeti</label><input class="input" type="password" name="pw2" minlength="6" autocomplete="new-password" required /></div>
+        <div class="full btn-row"><button class="btn btn-primary">${ICON.check}Cambia password</button><button type="button" class="btn btn-ghost" data-action="logout">Esci dall'account</button></div>
       </form>
       <div class="touch-row" id="touch-row"></div>
     </div>
@@ -1220,7 +1320,7 @@ function toast(msg) {
 }
 
 document.addEventListener('click', (ev) => {
-  const el = ev.target.closest('[data-go],[data-action],[data-edit],[data-filter],[data-toggle],[data-del-todo],[data-close],[data-status],[data-color],[data-del-course],[data-cal],[data-day],[data-edit-exam],[data-del-exam],[data-switch],[data-lock-pick],[data-lock-back],[data-touch]');
+  const el = ev.target.closest('[data-go],[data-action],[data-edit],[data-filter],[data-toggle],[data-del-todo],[data-close],[data-status],[data-color],[data-del-course],[data-cal],[data-day],[data-edit-exam],[data-del-exam],[data-switch],[data-lock-pick],[data-lock-back],[data-touch],[data-auth]');
   if (!el) return;
   const d = el.dataset;
   if (d.close !== undefined) { if (el.classList.contains('overlay') && ev.target !== el) return; closeModal(); return; }
@@ -1249,7 +1349,8 @@ document.addEventListener('click', (ev) => {
   if (d.day) return examModal(null, d.day);
   if (d.editExam) return examModal(S.exams.find((x) => x.id === d.editExam));
   if (d.delExam) { S.exams = S.exams.filter((x) => x.id !== d.delExam); save(); closeModal(); rerender(); return toast('Appello eliminato'); }
-  if (d.touch) return touchLogin(d.touch);
+  if (d.auth) return authScreen(d.auth);
+  if (d.touch) return touchLogin();
   if (d.lockPick) return requestProfile(d.lockPick);
   if (d.lockBack !== undefined) return lockScreen(null);
   if (d.switch) return requestProfile(d.switch);
@@ -1259,11 +1360,8 @@ document.addEventListener('click', (ev) => {
     case 'touch-on': return enableTouch();
     case 'touch-off':
       if (!confirm(`Disattivare l'accesso con ${BIO}?`)) return;
-      delete S.passkey; save(); rerender(); return toast(`${BIO} disattivato`);
-    case 'logout': unlocked.delete(DB.active); setUnlocked(); closeModal(); return lockScreen(DB.active);
-    case 'rm-pw':
-      if (!confirm('Togliere la password da questo profilo? Chiunque usi questo browser potrà aprirlo.')) return;
-      delete S.auth; save(); rerender(); return toast('Password rimossa');
+      setLock({}); rerender(); return toast(`${BIO} disattivato`);
+    case 'logout': closeModal(); if (!confirm('Vuoi uscire dal tuo account su questo dispositivo?')) return; return logout();
     case 'new-profile': {
       const name = prompt('Come si chiama il nuovo profilo?');
       if (!name || !name.trim()) return;
@@ -1289,30 +1387,59 @@ document.addEventListener('click', (ev) => {
     }
     case 'reset':
       if (!confirm('Vuoi davvero cancellare tutte le materie, gli appelli e le attività?')) return;
-      S = { profile: S.profile, auth: S.auth, passkey: S.passkey, courses: [], exams: [], todos: [] }; save(); rerender(); return toast('Tutto pulito: si riparte!');
+      S = { profile: S.profile, courses: [], exams: [], todos: [] }; save(); rerender(); return toast('Tutto pulito: si riparte!');
     case 'sample':
       if (!confirm('Sostituire i tuoi dati con quelli di esempio?')) return;
-      S = { ...sampleData(), auth: S.auth, passkey: S.passkey }; save(); rerender(); return toast('Dati di esempio caricati');
+      S = sampleData(); save(); rerender(); return toast('Dati di esempio caricati');
   }
 });
 
 document.addEventListener('submit', async (ev) => {
   ev.preventDefault();
-  if (ev.target.id === 'lock-form') {
-    const f = ev.target, id = f.dataset.id, x = DB.profiles[id];
-    const ok = x && x.auth && (await hashPw(f.pw.value, x.auth.salt)) === x.auth.hash;
-    if (!ok) { const e = document.getElementById('lock-err'); e.textContent = 'Password sbagliata, riprova.'; f.classList.remove('shake'); void f.offsetWidth; f.classList.add('shake'); f.pw.select(); return; }
-    unlocked.add(id); setUnlocked(); hideLock();
-    if (id !== DB.active) switchProfile(id); else { render(); toast(`Ciao ${x.profile.name}!`); }
+  if (ev.target.id === 'auth-form') {
+    const f = ev.target, mode = f.dataset.mode, btn = f.querySelector('button'), err = document.getElementById('lock-err');
+    const email = f.email ? f.email.value.trim() : '', pw = f.pw ? f.pw.value : '';
+    const label = btn.textContent; btn.disabled = true; btn.textContent = 'Un attimo…'; err.textContent = '';
+    const done = () => { btn.disabled = false; btn.textContent = label; };
+    const back = location.origin + location.pathname;
+    try {
+      if (mode === 'login') {
+        const { data, error } = await sb.auth.signInWithPassword({ email, password: pw });
+        if (error) throw error; return onSignedIn(data.user, true);
+      }
+      if (mode === 'signup') {
+        const name = f.name.value.trim();
+        const { data, error } = await sb.auth.signUp({ email, password: pw, options: { data: { name }, emailRedirectTo: back } });
+        if (error) throw error;
+        if (data.session) return onSignedIn(data.user, true);
+        return authScreen('login', `Ti abbiamo mandato una email a ${email}: apri il link per confermare l'account, poi accedi qui.`);
+      }
+      if (mode === 'reset') {
+        const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: back });
+        if (error) throw error;
+        return authScreen('login', 'Se l\'email è registrata, ti arriverà un link per scegliere una nuova password.');
+      }
+      if (mode === 'newpw') {
+        const { data, error } = await sb.auth.updateUser({ password: pw });
+        if (error) throw error;
+        history.replaceState(null, '', location.pathname + '#dashboard');
+        return onSignedIn(data.user, true);
+      }
+    } catch (e2) { done(); err.textContent = authErr(e2); f.classList.remove('shake'); void f.offsetWidth; f.classList.add('shake'); }
     return;
   }
-  if (ev.target.id === 'pw-form') {
+  if (ev.target.id === 'relogin-form') {
+    const f = ev.target, err = document.getElementById('lock-err');
+    const { error } = await sb.auth.signInWithPassword({ email: USER.email, password: f.pw.value });
+    if (error) { err.textContent = authErr(error); f.classList.remove('shake'); void f.offsetWidth; f.classList.add('shake'); f.pw.select(); return; }
+    markUnlocked(); hideLock(); goHome(); return;
+  }
+  if (ev.target.id === 'chpw-form') {
     const f = ev.target;
-    if (f.pw.value.length < 4) return toast('Usa almeno 4 caratteri');
     if (f.pw.value !== f.pw2.value) return toast('Le due password non coincidono');
-    const salt = uid() + uid();
-    S.auth = { salt, hash: await hashPw(f.pw.value, salt) };
-    unlocked.add(DB.active); setUnlocked(); save(); rerender(); return toast('Password salvata 🔒');
+    const { error } = await sb.auth.updateUser({ password: f.pw.value });
+    if (error) return toast(authErr(error));
+    f.reset(); return toast('Password aggiornata ✿');
   }
   const f = ev.target; const fd = Object.fromEntries(new FormData(f));
   if (f.id === 'course-form') {
@@ -1354,7 +1481,7 @@ document.addEventListener('input', (ev) => {
 document.addEventListener('change', (ev) => {
   if (ev.target.id !== 'import') return;
   const file = ev.target.files[0]; if (!file) return;
-  file.text().then((t) => { try { const d = JSON.parse(t); if (!d.courses) throw 0; S = { ...d, profile: { ...d.profile, theme: 'sakura' }, auth: S.auth, passkey: S.passkey }; save(); rerender(); toast('Dati importati'); } catch (e) { alert('File non valido'); } });
+  file.text().then((t) => { try { const d = JSON.parse(t); if (!d.courses) throw 0; S = { ...d, profile: { ...S.profile, ...d.profile, theme: 'sakura' } }; delete S.auth; delete S.passkey; save(); rerender(); toast('Dati importati'); } catch (e) { alert('File non valido'); } });
 });
 
 const tip = document.getElementById('tip');
@@ -1365,11 +1492,10 @@ document.addEventListener('mouseover', (ev) => {
   const r = t.getBoundingClientRect(); tip.style.left = r.left + r.width / 2 - tip.offsetWidth / 2 + 'px'; tip.style.top = r.top - tip.offsetHeight - 10 + 'px';
 });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
-window.addEventListener('hashchange', () => { const v = location.hash.slice(1); if (v && v !== ui.view) { ui.view = v; render(); } });
+window.addEventListener('hashchange', () => { const v = location.hash.slice(1); if (v && !v.includes('=') && v !== ui.view) { ui.view = v; render(); } });
 
-save();
 render();
-if (needsAuth(DB.active)) lockScreen(DB.active);
+initApp();
 window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); window.__installEvt = e; if (ui.view === 'settings') rerender(); });
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
